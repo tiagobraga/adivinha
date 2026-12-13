@@ -1,0 +1,37 @@
+services:
+  advinha-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-advinha}
+      POSTGRES_USER: ${POSTGRES_USER:-advinha}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-advinha}
+    volumes:
+      - advinha-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-advinha} -d ${POSTGRES_DB:-advinha}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  advinha:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8096:8000"
+    env_file:
+      - .env
+    depends_on:
+      advinha-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  advinha-db-data:
